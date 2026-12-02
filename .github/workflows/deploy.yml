@@ -40,7 +40,12 @@ jobs:
                 host: process.env.FTP_SERVER,
                 user: process.env.FTP_USERNAME,
                 password: process.env.FTP_PASSWORD,
-                secure: false,
+                // FTPS explícito (AUTH TLS): encripta credenciais e dados, que
+                // antes iam em texto puro. rejectUnauthorized:false aceita o
+                // certificado da Hostinger mesmo que o CN não bata com o host
+                // (ex.: srvNNN/IP) — ainda encriptado; só não valida o emissor.
+                secure: true,
+                secureOptions: { rejectUnauthorized: false },
               });
               // A raiz da conta FTP é o public_html do domínio principal;
               // o docroot do subdomínio painel.* é a subpasta /painel.
