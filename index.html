@@ -461,6 +461,10 @@
     import { getFirestore, collection, onSnapshot, getDocs, query, orderBy, doc, getDoc,
              setDoc, updateDoc, deleteDoc, Timestamp, serverTimestamp }
       from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    // Lógica pura do módulo Lacres (regra "Sem Amostras"), com testes em Node
+    // (tests/lacres-logic.test.js). Fonte única — não duplicar aqui embaixo.
+    import { rotuloLacre, rotuloItem, amostraPresenteLacre, itemPresente }
+      from "./assets/js/lacres-logic.js";
 
     // ====================================================================
     // 1) CONFIGURAÇÃO DO FIREBASE (WEB)  ***  PREENCHA AQUI  ***
@@ -824,21 +828,10 @@
       });
     }
 
-    // Convenção do técnico: número de lacre "-", "0" (ou vazio) = amostra NÃO
-    // coletada; item Sim/Não marcado como "Não" = idem. Nesses casos o sistema
-    // (tabela de Lacres, Excel, fichas oficiais e resumo) exibe "Sem Amostras".
-    // A mesma regra governa amostraPresente() — mantenha as duas em sincronia.
-    const SEM_AMOSTRA_LACRE = (v) => {
-      const s = (v == null ? "" : String(v)).trim();
-      return s === "" || s === "0" || /^[-–—]+$/.test(s);
-    };
-    const SEM_AMOSTRA_LABEL = "Sem Amostras";
-    const lacreVal = (r, k) =>
-      SEM_AMOSTRA_LACRE((r.lacres || {})[k]) ? SEM_AMOSTRA_LABEL : String((r.lacres || {})[k]).trim();
-    const itemVal = (r, k) => {
-      const v = r.itens && r.itens[k];
-      return v === true ? "Sim" : (v === false ? SEM_AMOSTRA_LABEL : "");
-    };
+    // Regra "Sem Amostras" (número "-"/"0"/vazio ou item "Não") importada de
+    // assets/js/lacres-logic.js — fonte única, testada em tests/lacres-logic.test.js.
+    const lacreVal = (r, k) => rotuloLacre((r.lacres || {})[k]);
+    const itemVal = (r, k) => rotuloItem((r.itens || {})[k]);
     const sealObs = (r) => r.observacoes || "";
 
     function buildSealFilterOptions() {
@@ -1832,14 +1825,13 @@
       { key: "levantamento_floristico", kind: "item", nome: "Levantamento florístico" },
       { key: "zooplancton", kind: "item", nome: "Zooplâncton" },
     ];
-    // Amostra existe? Número de lacre "-", "0" ou vazio, ou item "Não" = não há
-    // amostra (mesma convenção de SEM_AMOSTRA_LACRE / lacreVal / itemVal).
+    // Amostra existe? Regra importada (lacres-logic.js): número "-"/"0"/vazio ou
+    // item "Não" = não há amostra.
     function amostraPresente(r, sub) {
       if (sub.kind === "lacre") {
-        return !SEM_AMOSTRA_LACRE((r.lacres || {})[sub.key]);
+        return amostraPresenteLacre((r.lacres || {})[sub.key]);
       }
-      const v = (r.itens || {})[sub.key];
-      return v === true || v === "Sim" || v === 1 || v === "1";
+      return itemPresente((r.itens || {})[sub.key]);
     }
     const SUB_BY_KEY = Object.fromEntries(SUBTIPOS.map(s => [s.key, s]));
 

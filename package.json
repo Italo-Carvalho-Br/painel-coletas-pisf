@@ -1,0 +1,10 @@
+{
+  "name": "painel-coletas-pisf",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Painel de Coletas PISF — ferramentas de teste da lógica pura (o app em si é o index.html estático).",
+  "scripts": {
+    "test": "node --test"
+  }
+}
